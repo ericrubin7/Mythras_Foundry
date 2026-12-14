@@ -4,8 +4,8 @@
   "description": "The Mythras system for FoundryVTT!",
   "version": "2.x.x",
   "compatibility": {
-    "minimum": 11,
-    "verified": 13
+    "minimum": 13,
+    "verified": 14
   },
   "authors": [
     {
@@ -26,14 +26,14 @@
     {
       "name": "standardSkill",
       "label": "Standard Skills",
-      "path": "packs/standardskill.db",
+      "path": "packs/standardSkill",
       "type": "Item",
       "system": "mythras"
     },
     {
       "name": "professionalSkill",
       "label": "Professional Skills",
-      "path": "packs/professionalskill.db",
+      "path": "packs/professionalSkill",
       "type": "Item",
       "system": "mythras"
 
@@ -41,7 +41,7 @@
     {
       "name": "humanoidHitLocations",
       "label": "Humanoid Hit Locations",
-      "path": "packs/humanoidHitLocations.db",
+      "path": "packs/humanoidHitLocations",
       "type": "Item",
       "system": "mythras"
 
@@ -85,8 +85,10 @@
     }
   ],
   "socket": true,
-  "grid.distance": 1.5,
-  "grid.units": "m",
+  "grid": {
+    "distance": 1.5,
+    "units": "m"
+  },
   "primaryTokenAttribute": "health",
   "secondaryTokenAttribute": "power",
   "url": "https://gitlab.com/tpaoloni/mythras",

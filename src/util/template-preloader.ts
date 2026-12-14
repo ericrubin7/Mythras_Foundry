@@ -1,5 +1,6 @@
 // eslint-disable-next-line import/no-unresolved
 import '../../static/templates/**/*.hbs'
+import { loadTemplates } from '@util/foundry-api'
 
 export class TemplatePreloader {
   /**

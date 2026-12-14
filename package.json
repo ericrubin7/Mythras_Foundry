@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "Mythras system JS and CSS Utilities",
   "scripts": {
-    "build": "webpack --mode production",
+    "build": "webpack --mode production && npm run build:packs",
+    "build:packs": "node tools/build-packs.mjs",
     "build:dev": "webpack",
     "format": "prettier --write \"**/*.js\" \"**/*.scss\" \"**/*.json\""
   },
@@ -14,6 +15,7 @@
   "license": "MIT",
   "private": true,
   "devDependencies": {
+    "@foundryvtt/foundryvtt-cli": "^3.0.5",
     "@types/fs-extra": "^9.0.13",
     "@types/glob": "^7.2.0",
     "@types/jquery": "^3.5.30",

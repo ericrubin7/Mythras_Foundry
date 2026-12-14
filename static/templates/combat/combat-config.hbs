@@ -1,5 +1,7 @@
-<div class="form-group">
+<div class="form-group mythras-reduce-ap">
   <label>Automatically Reduce AP?</label>
-  <input type="checkbox" name="reduceAp" value="{{value.reduceAp}}" data-dtype="Boolean" />
-  <p class="notes">Automatically reduce Action Points when a combatant's turn is passed?</p>
+  <div class="form-fields">
+    <input type="checkbox" {{#if value.reduceAp}}checked{{/if}} />
+  </div>
+  <p class="hint">Automatically reduce Action Points when a combatant's turn is passed?</p>
 </div>

@@ -6,6 +6,7 @@ import { Setup } from './setup'
 import { RenderActorDirectory } from './render-actor-directory'
 import { Ready } from './ready'
 import { RenderCombatTrackerConfig } from './render-combat-tracker-config'
+import { RenderCombatTracker } from './render-combat-tracker'
 
 export const HooksMythras = {
   listen(): void {
@@ -15,6 +16,7 @@ export const HooksMythras = {
       RenderActorDirectory,
       Setup,
       RenderChatMessage,
+      RenderCombatTracker,
       RenderCombatTrackerConfig,
       CreateActor
     ]

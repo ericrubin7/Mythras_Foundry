@@ -79,7 +79,7 @@ export class CombatMythras extends Combat {
         return !(
           t.defeated ||
           t.actor?.effects.find(
-            (e) => e.getFlag('core', 'statusId') === CONFIG.Combat.defeatedStatusId
+            (e: any) => e.statuses?.has((CONFIG as any).specialStatusEffects.DEFEATED)
           )
         )
       })

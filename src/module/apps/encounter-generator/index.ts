@@ -1,3 +1,4 @@
+import { ApplicationV1 } from '@util/foundry-api'
 import { EncounterGeneratorEnemyDetail } from "./detail/enemy-detail"
 import { EncounterGeneratorEnemyImporter } from "./importer/enemy-importer"
 import { EncounterGeneratorPartyImporter } from "./importer/party-importer"
@@ -6,7 +7,7 @@ declare const ui: any;
 declare const game: any;
 declare const foundry: any;
 
-export class EncounterGenerator extends Application {
+export class EncounterGenerator extends ApplicationV1 {
   private enemyImporter: EncounterGeneratorEnemyImporter
   private partyImporter: EncounterGeneratorPartyImporter
 

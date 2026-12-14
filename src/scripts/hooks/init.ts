@@ -1,6 +1,5 @@
 import { ActorMythras } from '@actor'
 import { CombatMythras } from '@combat/combat-mythras'
-import { MythrasCombatTracker } from '@combat/combat-tracker'
 import { registerHandlebarsHelpers } from '@scripts/handlebars'
 import { registerTemplates } from '@scripts/register-templates'
 import { MYTHRASCONFIG } from '@scripts/config'
@@ -20,7 +19,6 @@ export const Init = {
       CONFIG.Item.documentClass = ItemProxyMythras
       ItemSheetClassRegistry.registerSheetClasses()
       CONFIG.Combat.documentClass = CombatMythras
-      CONFIG.ui.combat = MythrasCombatTracker as any
       //TODO: Figure out how to use the active effects class for further Mythras customization
       //CONFIG.ActiveEffect.documentClass = ActiveEffectMythras
 

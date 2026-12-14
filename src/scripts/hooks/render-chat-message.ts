@@ -1,100 +1,78 @@
-import { ActorMythras, ActorSheetBase } from '@actor';
-import { SkillMythras } from '@module/item/skill';
+import { ActorMythras, ActorSheetBase } from '@actor'
+import { SkillMythras } from '@module/item/skill'
+
+/**
+ * Read a `data-*` attribute the way jQuery's `.data()` did (numbers, booleans and JSON are converted),
+ * so values handed to the roller keep the same types they had before the jQuery removal.
+ */
+function readData(el: HTMLElement | null | undefined, key: string): any {
+  const raw = el?.dataset?.[key]
+  if (raw === undefined) return undefined
+  if (raw === 'true') return true
+  if (raw === 'false') return false
+  if (raw === 'null') return null
+  if (raw !== '' && String(+raw) === raw) return +raw
+  if (/^(?:\{[\s\S]*\}|\[[\s\S]*\])$/.test(raw)) {
+    try {
+      return JSON.parse(raw)
+    } catch {
+      /* fall through to the raw string */
+    }
+  }
+  return raw
+}
 
 export const RenderChatMessage = {
   listen: (): void => {
-    Hooks.on('renderChatMessage', (app, html: any, data) => {
-      let chatButtons = [...html[0].querySelectorAll('.apply-damage')]
-      let chatMessage = chatButtons[chatButtons.length - 1]
-      let revealButton = html[0].querySelector('.revealDamage')
-      let damageElement = html[0].querySelector('.damageElement')
+    // V13 replaced `renderChatMessage` (jQuery) with `renderChatMessageHTML` (native HTMLElement).
+    Hooks.on('renderChatMessageHTML', (_message: ChatMessage, html: HTMLElement) => {
+      html.querySelectorAll<HTMLElement>('.btn-contested-roll').forEach((button) => {
+        button.addEventListener('click', async () => {
+          // 1) Ensure there is exactly one controlled token
+          const controlled = (game as any).canvas.tokens.controlled
+          if (controlled.length !== 1) {
+            return ui.notifications.warn(game.i18n.localize('MYTHRAS.MSG_Must_have_token_selected'))
+          }
+          const actor = controlled[0].actor as ActorMythras
+          const actorSheet = actor.sheet as ActorSheetBase<ActorMythras>
 
-      if (chatMessage) {
-        chatMessage.style.backgroundColor = 'white'
-        chatMessage.textContent = 'Apply Damage'
-        if (!game.user.isGM) chatMessage.style.display = 'none'
+          const skill = actor.sortedSkills[0] as SkillMythras
 
-        revealButton.addEventListener('click', function revealDamage() {
-          damageElement.style.cssText = `height: 100%;
-                                           width: 100%;`
-        })
-
-        chatMessage.addEventListener('click', function applyDamage() {
-          let targetTokenActor = (game.scenes.active as any).data.tokens.find(
-            (i: any) => i.id == chatMessage.dataset.targetToken
+          const contestedActor = game.actors.get(
+            readData(html.querySelector<HTMLElement>('[data-roll-actor-id]'), 'rollActorId')
+          )
+          const contestedSkill = contestedActor?.items.get(
+            readData(html.querySelector<HTMLElement>('[data-roll-skill-id]'), 'rollSkillId')
+          )
+          const contestedScore = readData(html.querySelector<HTMLElement>('[data-roll-value]'), 'rollValue')
+          const contestedSuccess = readData(html.querySelector<HTMLElement>('[data-roll-result]'), 'rollResult')
+          const contestedRollDifficulty = readData(
+            html.querySelector<HTMLElement>('[data-roll-difficulty]'),
+            'rollDifficulty'
+          )
+          const contestedAugmentation = readData(
+            html.querySelector<HTMLElement>('[data-roll-augmentation]'),
+            'rollAugmentation'
           )
 
-          if (game.user.isGM) {
-            let hitLocation: any = targetTokenActor.actor.getEmbeddedDocument(
-              'Item',
-              chatMessage.dataset.hitLocationId
-            )
-            let totalArmor = Number(hitLocation.data.data.ap)
-            let armorMitigatedDamage =
-              Number(chatMessage.dataset.damage) > totalArmor
-                ? Number(chatMessage.dataset.damage - totalArmor)
-                : 0
+          if (!skill) {
+            return ui.notifications.warn(game.i18n.localize('MYTHRAS.MSG_No_selectable_skills_found'))
+          }
 
-            hitLocation.update({
-              'data.currentHp': Number(hitLocation.data.data.currentHp) - armorMitigatedDamage
+          if (!contestedActor || !contestedSkill) {
+            actorSheet.handleSkillRoll(skill)
+          } else {
+            actorSheet.handleSkillRoll(skill, {
+              contestedSkill: contestedSkill as SkillMythras,
+              contestedActor,
+              contestedScore: contestedScore,
+              contestedSuccess: contestedSuccess,
+              contestedRollDifficulty: contestedRollDifficulty,
+              contestedRollAugmentation: contestedAugmentation
             })
-            chatMessage.textContent = 'Damage Applied'
-            chatMessage.style.backgroundColor = 'rgba(88, 88, 88, 0.705)'
-            chatMessage.removeEventListener('click', applyDamage)
           }
         })
-      }
-    });
-
-    Hooks.on('renderChatMessage', (message: ChatMessage, html: JQuery) => {
-      html.find('.btn-contested-roll').on('click', async () => {
-        // 1) Ensure there is exactly one controlled token
-        const controlled = game.canvas.tokens.controlled;
-        if ( controlled.length !== 1 ) {
-          return ui.notifications.warn(game.i18n.localize('MYTHRAS.MSG_Must_have_token_selected'));
-        }
-        const actor = controlled[0].actor as ActorMythras;
-        const actorSheet = actor.sheet as ActorSheetBase<ActorMythras>;
-
-        const skill = actor.sortedSkills[0] as SkillMythras;
-        
-
-        const contestedActor = game.actors.get(html.find('[data-roll-actor-id]')?.first().data('roll-actor-id'));
-        const contestedSkill = contestedActor?.items.get(html.find('[data-roll-skill-id]')?.first().data('roll-skill-id'));
-        const contestedScore = html.find('[data-roll-value]')?.first().data('roll-value');
-        const contestedSuccess = html.find('[data-roll-result]')?.first().data('roll-result');
-        const contestedRollDifficulty = html.find('[data-roll-difficulty]')?.first().data('roll-difficulty');
-        const contestedAugmentation = html.find('[data-roll-augmentation]')?.first().data('roll-augmentation');
-
-        console.log('START');
-        console.log(html.find('[class="roll-result"]')?.first().data('roll-difficulty-name'));
-        console.log(html.find('[data-roll-difficulty]')?.first().data('roll-difficulty'));
-        console.log(html.find('[class="roll-result"]')?.first().data('roll-actor-id'));
-        console.log(contestedActor);
-        console.log(contestedSkill);
-        console.log('FINISH');
-        if (!!skill) {
-          if (!contestedActor || !contestedSkill) {
-            actorSheet.handleSkillRoll(skill);
-          } else {
-            actorSheet.handleSkillRoll(
-              skill, 
-              {
-                contestedSkill: contestedSkill as SkillMythras, 
-                contestedActor,
-                contestedScore: contestedScore,
-                contestedSuccess: contestedSuccess,
-                contestedRollDifficulty: contestedRollDifficulty,
-                contestedRollAugmentation: contestedAugmentation
-              }
-            )
-          }
-        }
-        else {
-          return ui.notifications.warn(game.i18n.localize('MYTHRAS.MSG_No_selectable_skills_found'));
-        }
-        
-      });
-    });
+      })
+    })
   }
 }

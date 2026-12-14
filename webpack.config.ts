@@ -181,7 +181,8 @@ const config: WebpackConfiguration = {
     extensions: ['.ts', '.js']
   },
   output: {
-    clean: true,
+    // Keep the LevelDB packs written by tools/build-packs.mjs when webpack rebuilds (e.g. in watch mode)
+    clean: { keep: /(^|\/)packs\// },
     path: outDir,
     filename: '[name].bundle.js',
     publicPath: '/systems/mythras'

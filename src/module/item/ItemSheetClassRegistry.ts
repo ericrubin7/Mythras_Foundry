@@ -1,3 +1,4 @@
+import { registerSheet, unregisterSheet } from '@util/foundry-api'
 import { SkillSheetMythras } from '@item/skill/sheet'
 import { ItemSheetBase } from '@item/ItemSheetBase'
 import { PhysicalItemSheetMythras } from '@item/physical/sheet'
@@ -13,7 +14,12 @@ export class ItemSheetClassRegistry {
    */
   static registerSheetClasses() {
     console.log(`Mythras | register item sheet classes from registry`)
-    Items.unregisterSheet('core', ItemSheet)
+    try {
+      // The core default sheet is the legacy ItemSheet; remove it so Mythras sheets are the only choice.
+      unregisterSheet(Item, 'core', (foundry as any).appv1.sheets.ItemSheet)
+    } catch (err) {
+      console.warn('Mythras | could not unregister core item sheet', err)
+    }
     ItemSheetClassRegistry.doRegister(SkillSheetMythras,
       ["standardSkill", "professionalSkill", "combatStyle", "magicSkill", "passion"], true)
     ItemSheetClassRegistry.doRegister(ItemSheetBase, ["hitLocation", "cultBrotherhood"], true)
@@ -30,7 +36,7 @@ export class ItemSheetClassRegistry {
     types: string[],
     isDefault: boolean
   ) {
-    Items.registerSheet('mythras', documentClass, {
+    registerSheet(Item, 'mythras', documentClass, {
       types: types,
       makeDefault: isDefault
     })

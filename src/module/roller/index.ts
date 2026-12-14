@@ -1,3 +1,4 @@
+import { renderTemplate } from '@util/foundry-api'
 import { ActorMythras } from '@actor'
 import { HitLocationMythras } from '@item/hit-location'
 import { MeleeWeaponMythras } from '@item/weapon/melee-weapon'

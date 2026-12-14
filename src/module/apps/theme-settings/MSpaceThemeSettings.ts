@@ -1,3 +1,4 @@
+import { registerSheet, unregisterSheet } from "@util/foundry-api";
 import { CyberModuleSheetMythras } from "@item/cyber-module/sheet";
 import { ThemeSettings } from "@apps/theme-settings/themeSettings";
 
@@ -7,14 +8,14 @@ export class MSpaceThemeSettings extends ThemeSettings {
   }
 
   registerThemeSpecificSheetClasses(): void {
-    Items.registerSheet('mythras', CyberModuleSheetMythras, {
+    registerSheet(Item, 'mythras', CyberModuleSheetMythras, {
       types: ["cyberModule"],
       makeDefault: false
     });
   }
 
   unregisterThemeSpecificSheetClasses() {
-    Items.unregisterSheet('mythras', CyberModuleSheetMythras, {types:["cyberModule"]})
+    unregisterSheet(Item, 'mythras', CyberModuleSheetMythras, {types:["cyberModule"]})
   }
 
   relabel(contextName: string, labelKey: string): string {

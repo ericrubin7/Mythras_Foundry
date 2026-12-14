@@ -1,3 +1,5 @@
+import { loadTemplates } from '@util/foundry-api'
+
 /** Handlebars partials */
 export function registerTemplates() {
   const templatePaths = [
@@ -32,7 +34,6 @@ export function registerTemplates() {
     'systems/mythras/templates/apps/encounter-generator/tabs/credits.hbs',
 
     // Combat partials
-    'systems/mythras/templates/combat/combat-tracker.hbs',
     'systems/mythras/templates/combat/combat-config.hbs'
   ]
   return loadTemplates(templatePaths)

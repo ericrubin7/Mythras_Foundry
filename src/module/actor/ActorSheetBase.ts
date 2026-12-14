@@ -1,3 +1,4 @@
+import { ActorSheetV1, DialogV2, enrichHTML, renderTemplate } from '@util/foundry-api'
 /* global $ */
 import { ActorData, ActorMythras } from '@actor/base'
 import { ItemMythras } from '@item/base'
@@ -14,7 +15,7 @@ import { ActorCharacteristic, ActorCharacteristics } from "@actor/characteristic
 import { EquipmentTypes } from '@item/equipment'
 
 export abstract class ActorSheetBase<TActor extends ActorMythras>
-  extends ActorSheet<TActor, ItemMythras> {
+  extends ActorSheetV1<TActor, ItemMythras> {
   roller!: Roller
   sheetPostRender!: SheetPostRender
 
@@ -224,13 +225,13 @@ export abstract class ActorSheetBase<TActor extends ActorMythras>
     }
 
     // Journal HTML enrichment
-    data.journalHTML = await TextEditor.enrichHTML(data.system.journal, {
+    data.journalHTML = await enrichHTML(data.system.journal, {
       secrets: this.actor.isOwner,
       rollData: data.rollData
     });
 
     // Abilities HTML enrichment
-    data.abilitiesDesc = await TextEditor.enrichHTML(data.system.abilitiesDesc, {
+    data.abilitiesDesc = await enrichHTML(data.system.abilitiesDesc, {
       secrets: this.actor.isOwner,
       rollData: data.rollData
     });
@@ -363,25 +364,20 @@ export abstract class ActorSheetBase<TActor extends ActorMythras>
     })
 
     // Delete Actor Item
-    html.find('.item-delete').on('click', (ev: any) => {
+    html.find('.item-delete').on('click', async (ev: any) => {
       const li = $(ev.currentTarget).parents('.item')
       let item = actor.items.get(li.data('itemId'))
 
-      new Dialog({
-        title: 'Delete',
-        content: `Are you sure you want to delete ${item.name}`,
-        buttons: {
-          ok: {
-            label: 'Yes',
-            callback: async (html) => {
-              item.delete()
-            }
-          },
-          cancel: {
-            label: 'Cancel'
-          }
-        }
-      }).render(true)
+      const confirmed = await DialogV2.confirm({
+        window: { title: 'Delete' },
+        content: `<p>Are you sure you want to delete ${Handlebars.Utils.escapeExpression(item.name)}?</p>`,
+        yes: { label: 'Yes' },
+        no: { label: 'Cancel' },
+        rejectClose: false
+      })
+      if (!confirmed) return
+
+      item.delete()
       li.slideUp(200, () => this.render(false))
     })
 
@@ -413,12 +409,12 @@ export abstract class ActorSheetBase<TActor extends ActorMythras>
 
     html.find('.stat-settings').on('click', (event: any) => {
       event.preventDefault()
-      let statList = 'Coming soon :)'
-      new Dialog({
-        title: 'Stat Tracker',
-        content: statList,
-        buttons: {}
-      }).render(true)
+      DialogV2.prompt({
+        window: { title: 'Stat Tracker' },
+        content: '<p>Coming soon :)</p>',
+        ok: { label: 'OK' },
+        rejectClose: false
+      })
     })
     html.find('.stat-increase').on('click', (event: any) => {
       event.preventDefault()
@@ -581,16 +577,22 @@ export abstract class ActorSheetBase<TActor extends ActorMythras>
     );
 
     // Show the dialog
-    new Dialog({
-      title: `${isContestedRoll ? `${game.i18n.localize('MYTHRAS.Contested')} ` : ``}${game.i18n.localize('MYTHRAS.Roll')}`,
+    new DialogV2({
+      window: {
+        title: `${isContestedRoll ? `${game.i18n.localize('MYTHRAS.Contested')} ` : ``}${game.i18n.localize('MYTHRAS.Roll')}`,
+        resizable: true
+      },
+      position: { width: 600, height: 440 },
       content,
-
-      buttons: {
-        roll: {
-          icon: '<i class="fas fa-dice"></i>',
+      buttons: [
+        {
+          action: 'roll',
+          icon: 'fas fa-dice',
           label: game.i18n.localize('MYTHRAS.Roll'),
-          callback: (dlgHtml: JQuery) => {
-            const form = dlgHtml.find('form')[0] as HTMLFormElement;
+          default: true,
+          callback: (_event: Event, button: HTMLButtonElement, dialog: any) => {
+            // DialogV2 wraps the content in its own <form>; the button knows which one.
+            const form = (button.form ?? dialog.element.querySelector('form')) as HTMLFormElement;
             const data = new FormData(form);
 
             const difficulty = Number(data.get('difficulty'));
@@ -655,88 +657,71 @@ export abstract class ActorSheetBase<TActor extends ActorMythras>
             );
           }
         }
-      },
-      default: 'roll',
-      render: (dlgHtml: JQuery) => {
-        // Find the form and containers
-        const form = dlgHtml.find('form');
-        const skillCap = form.find('#cap-skill-container');
-        const skillAugment = form.find('#augment-skill-container');
-        const customAugment = form.find('#augment-custom-container');
-        const targetSkillAugment = form.find('#target-augment-skill-container');
-        const augmentSkillSelect = form.find('#augment-skill-container select[name="augmentSkill"]');
-        const capSkillSelect = form.find('#cap-skill-container select[name="capSkill"]');
+      ],
+      render: (_event: Event, dialog: any) => {
+        const sheet = dialog.element.querySelector('.dialog-sheet') as HTMLElement | null;
+        if (!sheet || sheet.dataset.mythrasBound) return;
+        sheet.dataset.mythrasBound = 'true';
 
-        // Hide them all initially
-        skillCap.hide();
-        skillAugment.hide();
-        customAugment.hide();
-        targetSkillAugment.hide();
+        const byId = (id: string) => sheet.querySelector<HTMLElement>(`#${id}`);
+        const skillCap = byId('cap-skill-container');
+        const skillAugment = byId('augment-skill-container');
+        const customAugment = byId('augment-custom-container');
+        const targetSkillAugment = byId('target-augment-skill-container');
+        const augmentSkillSelect = sheet.querySelector<HTMLSelectElement>('#augment-skill-container select[name="augmentSkill"]');
+        const capSkillSelect = sheet.querySelector<HTMLSelectElement>('#cap-skill-container select[name="capSkill"]');
 
-        // In the "Augment With..." dropdown, show all options then hide the picked one
-        augmentSkillSelect.find('option').show();  
-        augmentSkillSelect.find(`option[value="${skill.id}"]`).hide().prop('selected', false);
-        if (augmentSkillSelect.val() === skill.id) {
-          const availableOptions = augmentSkillSelect.find('option').not('[style*="display: none"]');
-          if (availableOptions.length > 0) {
-            augmentSkillSelect.val(availableOptions.first().val()); 
-          } else {
-            augmentSkillSelect.val(''); 
+        const setVisible = (el: HTMLElement | null, visible: boolean) => {
+          if (el) el.style.display = visible ? '' : 'none';
+        };
+        const showOnly = (visible: HTMLElement | null) => {
+          [skillCap, skillAugment, customAugment, targetSkillAugment].forEach((el) => setVisible(el, el === visible));
+        };
+
+        // In a "...By" dropdown, hide the skill being rolled and make sure it is not the selected one
+        const hideRolledSkill = (select: HTMLSelectElement | null, skillId: string) => {
+          if (!select) return;
+          const options = Array.from(select.options);
+          options.forEach((option) => (option.hidden = option.value === skillId));
+          if (select.value === skillId) {
+            select.value = options.find((option) => !option.hidden)?.value ?? '';
           }
-        }
+        };
 
-        // In the "Cap By..." dropdown, show all options then hide the picked one
-        capSkillSelect.find('option').show();  
-        capSkillSelect.find(`option[value="${skill.id}"]`).hide().prop('selected', false);
-        if (capSkillSelect.val() === skill.id) {
-          const availableOptions = capSkillSelect.find('option').not('[style*="display: none"]');
-          if (availableOptions.length > 0) {
-            capSkillSelect.val(availableOptions.first().val()); 
-          } else {
-            capSkillSelect.val(''); 
+        // Nothing selected initially
+        showOnly(null);
+        hideRolledSkill(augmentSkillSelect, skill.id);
+        hideRolledSkill(capSkillSelect, skill.id);
+
+        sheet.addEventListener('change', (event: Event) => {
+          const target = event.target as HTMLInputElement | HTMLSelectElement;
+          if (target.name === 'augmentOption') {
+            // On radio change, show the matching container only
+            switch (target.value) {
+              case 'skillCap':
+                showOnly(skillCap);
+                break;
+              case 'skillAugment':
+                showOnly(skillAugment);
+                break;
+              case 'customAugment':
+                showOnly(customAugment);
+                break;
+              case 'targetSkillAugment':
+                showOnly(targetSkillAugment);
+                break;
+              default:
+                showOnly(null);
+            }
+          } else if (target.name === 'rolledSkill') {
+            // Look up and reset the skill being rolled
+            skill = this.actor.items.get(target.value) as unknown as SkillMythras;
+            hideRolledSkill(augmentSkillSelect, target.value);
+            hideRolledSkill(capSkillSelect, target.value);
           }
-        }
-
-        // On radio change, show/hide appropriately
-        form.on('change', 'input[name="augmentOption"]', ev => {
-          const val = (ev.currentTarget as HTMLInputElement).value;
-          skillCap.hide();
-          skillAugment.hide();
-          customAugment.hide();
-          targetSkillAugment.hide();
-
-          switch (val) {
-            case 'skillCap':
-              skillCap.show();
-              break;
-            case 'skillAugment':
-              skillAugment.show();
-              break;
-            case 'customAugment':
-              customAugment.show();
-              break;
-            case 'targetSkillAugment':
-              targetSkillAugment.show();
-              break;
-          }
-        });
-        form.on('change', 'select[name="rolledSkill"]', (event) => {
-          const select = event.currentTarget as HTMLSelectElement;
-          const skillId = select.value; // same as $(select).val()
-
-          // Lookup and reset your skill variable
-          skill = this.actor.items.get(skillId) as unknown as SkillMythras;
-
-          // In the "Augment With..." dropdown, show all options then hide the picked one
-          augmentSkillSelect.find('option').show();
-          augmentSkillSelect.find(`option[value="${skillId}"]`).hide().prop('selected', false);
-
-          // In the "Cap By..." dropdown, show all options then hide the picked one
-          capSkillSelect.find('option').show();  
-          capSkillSelect.find(`option[value="${skillId}"]`).hide().prop('selected', false);
         });
       }
-    }, {width: 600, height: 440, resizable: true}).render(true);
+    }).render({ force: true });
   }
 
   private async filterSpells() {

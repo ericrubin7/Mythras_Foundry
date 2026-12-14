@@ -1,6 +1,7 @@
+import { ApplicationV1 } from '@util/foundry-api'
 import { EncounterGeneratorActorBuilder } from "../actor-builder"
 
-export class EncounterGeneratorEnemyDetail extends Application {
+export class EncounterGeneratorEnemyDetail extends ApplicationV1 {
   private skollProxyBaseUrl: string = "https://www.megproxy.com/"
   private dataReady: boolean = false
   private showLoader: boolean = true

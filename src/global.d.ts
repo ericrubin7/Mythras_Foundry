@@ -4,7 +4,6 @@ import { MYTHRASCONFIG } from '@scripts/config'
 import { EncounterGenerator } from '@apps/encounter-generator'
 import { ThemeManager } from "@apps/theme-settings/themeManager";
 import { CombatMythras } from '@module/combat/combat-mythras';
-import { MythrasCombatTracker } from '@module/combat/combat-tracker';
 
 export {}
 
@@ -36,7 +35,7 @@ declare global {
   ChatMessage,
   CombatMythras,
   Combatant<CombatMythras | null, TokenDocument>,
-  MythrasCombatTracker<CombatMythras|null>,
+  CombatTracker<CombatMythras|null>,
   CompendiumDirectory,
   Hotbar,
   ItemMythras,
@@ -62,7 +61,7 @@ declare global {
       ItemDirectory<ItemMythras<null>>,
       ChatLog,
       CompendiumDirectory,
-      MythrasCombatTracker<CombatMythras|null>,
+      CombatTracker<CombatMythras|null>,
       Hotbar
     >
   }

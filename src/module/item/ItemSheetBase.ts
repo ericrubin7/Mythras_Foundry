@@ -1,7 +1,8 @@
+import { ItemSheetV1, enrichHTML } from '@util/foundry-api'
 import { ItemMythras } from '@item/base'
 import { SheetPostRender } from '@module/sheet-common/sheet-post-render'
 
-export class ItemSheetBase<TItem extends ItemMythras> extends ItemSheet<TItem, DocumentSheetOptions> {
+export class ItemSheetBase<TItem extends ItemMythras> extends ItemSheetV1<TItem, DocumentSheetOptions> {
   sheetPostRender!: SheetPostRender
 
   constructor(item: TItem, options?: Partial<DocumentSheetOptions>) {
@@ -44,7 +45,7 @@ export class ItemSheetBase<TItem extends ItemMythras> extends ItemSheet<TItem, D
     const item = itemData.item
 
     // Enrich HTML description
-    itemData.descriptionHTML = await TextEditor.enrichHTML(item.system.description, {
+    itemData.descriptionHTML = await enrichHTML(item.system.description, {
       secrets: item.isOwner,
       documents: true,
       rollData: itemData.rollData
