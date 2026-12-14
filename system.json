@@ -1,8 +1,10 @@
 {
   "id": "mythras",
   "title": "Mythras",
+  "type": "system",
   "description": "The Mythras system for FoundryVTT!",
-  "version": "2.x.x",
+  "version": "2.0.0",
+  "media": [],
   "compatibility": {
     "minimum": 13,
     "verified": 14
@@ -91,9 +93,9 @@
   },
   "primaryTokenAttribute": "health",
   "secondaryTokenAttribute": "power",
-  "url": "https://gitlab.com/tpaoloni/mythras",
-  "bugs": "https://gitlab.com/hooking/mythras/-/issues",
-  "manifest": "http://gitlab.com/tpaoloni/mythras/-/jobs/artifacts/2.x.x/system.json",
-  "download": "https://gitlab.com/tpaoloni/mythras/-/jobs/artifacts/2.x.x/mythras.zip",
+  "url": "https://github.com/ericrubin7/Mythras_Foundry",
+  "bugs": "https://github.com/ericrubin7/Mythras_Foundry/issues",
+  "manifest": "https://raw.githubusercontent.com/ericrubin7/Mythras_Foundry/master/system.json",
+  "download": "https://github.com/ericrubin7/Mythras_Foundry/archive/refs/heads/master.zip",
   "license": "LICENSE.txt"
 }
